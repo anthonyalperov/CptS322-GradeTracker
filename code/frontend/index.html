@@ -1,56 +1,69 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GradeTracker | Instructor Dashboard</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script src="/static/script.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GradeTracker | Instructor Gradebook</title>
+  <link rel="stylesheet" href="/static/instructor.css">
+  <script src="/static/instructor.js" defer></script>
+  <script src="/static/script.js" defer></script>
 </head>
 <body>
-    <main class="dashboard">
-        <header>
-            <h1>GradeTracker</h1>
-            <p>Instructor Dashboard</p>
-        </header>
-
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="/dashboard" class="brand"><span class="brand-icon">G</span><span>Grade<span class="pink">Tracker</span></span></a>
+      <p class="nav-label">INSTRUCTOR WORKSPACE</p>
+      <nav aria-label="Main navigation">
+        <a class="active" href="/dashboard" aria-current="page">▦ &nbsp; Instructor Gradebook</a>
+        <a href="/student">▤ &nbsp; Student Dashboard</a>
+        <a href="/static/login.html">↪ &nbsp; Sign In</a>
+      </nav>
+      <p class="nav-foot">GradeTracker · CptS 322</p>
+    </aside>
+    <main class="content">
+      <div class="topbar"><div><p class="eyebrow">COURSE MANAGEMENT</p><h1>Instructor Gradebook</h1><p class="muted">Manage grades, review course performance, and inspect edit history.</p></div><span class="tag">Sprint 3</span></div>
+      <section class="card">
+        <h2>Choose your courses</h2>
+        <p class="muted">Enter your demo instructor ID to load the courses you teach.</p>
+        <form id="instructor-form" class="horizontal-form">
+          <label>Instructor ID <input id="course-instructor-id" type="number" min="1" step="1" value="1" required></label>
+          <button id="load-courses" type="submit">Load courses</button>
+        </form>
+        <p id="instructor-message" role="status" aria-live="polite"></p>
+        <label class="course-select" for="course-select">Course <select id="course-select" disabled><option value="">Load courses first</option></select></label>
+      </section>
+      <section id="gradebook-panel" class="card" hidden>
+        <div class="section-title"><div><h2 id="course-heading">Course gradebook</h2><p class="muted">Student grades for this course</p></div><span id="class-summary" class="tag"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Grade ID</th><th>Score</th><th>Actions</th></tr></thead><tbody id="gradebook-rows"></tbody></table></div>
+        <p id="gradebook-message" role="status" aria-live="polite"></p>
+      </section>
+      <div class="two-col">
         <section class="card">
-            <h2>Update Student Grade</h2>
-            <p>Enter the grade details below to update a score.</p>
-
-            <form id="grade-form">
-                <label for="grade-id">Grade ID</label>
-                <input
-                    type="number"
-                    id="grade-id"
-                    min="1"
-                    required
-                >
-
-                <label for="instructor-id">Instructor ID</label>
-                <input
-                    type="number"
-                    id="instructor-id"
-                    min="1"
-                    required
-                >
-
-                <label for="score">New Score</label>
-                <input
-                    type="number"
-                    id="score"
-                    min="0"
-                    max="100"
-                    step="any"
-                    required
-                >
-
-                <button type="submit">Update Grade</button>
-            </form>
-
-            <p id="message" role="status" aria-live="polite"></p>
+          <h2>Add a grade</h2><p class="muted">New scores are saved for enrolled students in the selected course.</p>
+          <form id="add-form">
+            <label>Student <select id="add-student" required disabled><option value="">Choose a course</option></select></label>
+            <label>Score (0–100) <input id="add-score" type="number" min="0" max="100" step="0.1" placeholder="e.g., 95" required></label>
+            <button id="add-button" type="submit">Save grade</button>
+          </form>
+          <p id="add-message" role="status" aria-live="polite"></p>
         </section>
+        <section class="card">
+          <h2>Grade change history</h2><p class="muted">Select History beside an existing grade to see its recorded edits.</p>
+          <div id="history-results" aria-live="polite" class="history-empty">No grade selected yet.</div>
+        </section>
+      </div>
+      <section class="card" id="quick-edit">
+        <h2>Quick update by grade ID</h2><p class="muted">Legacy instructor workflow (also covered by existing Selenium smoke tests).</p>
+        <form id="grade-form" class="horizontal-form">
+          <label>Grade ID <input id="grade-id" type="number" min="1" step="1" required></label>
+          <label>Instructor ID <input id="instructor-id" type="number" min="1" step="1" required></label>
+          <label>New score (%) <input id="score" type="number" min="0" max="100" step="any" required></label>
+          <button type="submit">Update grade</button>
+        </form>
+        <p id="message" role="status" aria-live="polite"></p>
+      </section>
+      <p class="footnote">Development preview: ID-based API requests are not yet secured. Student and instructor roles must be enforced by the authentication backend before use with real student records.</p>
     </main>
+  </div>
 </body>
 </html>
