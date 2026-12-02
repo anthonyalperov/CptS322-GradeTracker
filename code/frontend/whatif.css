@@ -1,0 +1,17 @@
+/* What-If GPA Calculator; scoped to existing GradeTracker student dashboard */
+.student-page .whatif-panel { margin-top: 20px; }
+.student-page .whatif-course-list { display: grid; gap: 12px; }
+.student-page .whatif-course { display: grid; grid-template-columns: minmax(150px,1fr) minmax(135px,185px) minmax(90px,130px); gap: 14px; align-items: end; padding: 15px; border: 1px solid #edf0f4; border-radius: 10px; }
+.student-page .whatif-course-name { display: grid; gap: 6px; align-self: center; }
+.student-page .whatif-course-name strong { font-size: 13px; }
+.student-page .whatif-course-name span { font-size: 11px; color: #788397; }
+.student-page .whatif-input-group { display: grid; gap: 7px; margin: 0; font-size: 11px; color: #576173; }
+.student-page .whatif-input-group input { padding: 10px; font-size: 14px; border-radius: 8px; border: 1px solid #d7dce6; }
+.student-page .whatif-summary { border-top: 1px solid #eceff3; margin-top: 18px; padding-top: 18px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+.student-page .whatif-summary strong { font-size: 34px; color: #a31b35; }
+.student-page .whatif-summary p { font-size: 12px; color: #697688; margin: 5px 0; }
+.student-page .whatif-reset { margin: 0; padding: 10px 14px; background: #a31b35; border-radius: 8px; font-size: 12px; }
+.student-page .whatif-status { color: #64748b; font-size: 12px; margin: 10px 0; }
+.student-page .whatif-status.error { color: #b42336; }
+.student-page .whatif-disclaimer { font-size: 11px; color: #7a8797; line-height: 1.6; }
+@media(max-width:700px) { .student-page .whatif-course { grid-template-columns: 1fr 1fr; } .student-page .whatif-course-name { grid-column: 1 / -1; } .student-page .whatif-summary strong { font-size: 26px; } }
