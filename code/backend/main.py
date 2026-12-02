@@ -155,6 +155,15 @@ def update_grade(grade_id: int, grade: GradeUpdate):
                 detail="Instructor is not assigned to this course"
             )
 
+        # Record an auditable edit before applying the grade change.
+        if existing_grade["score"] != grade.score:
+            connection.execute(
+                """INSERT INTO grade_change_history
+                   (grade_id, instructor_id, old_score, new_score)
+                   VALUES (?, ?, ?, ?)""",
+                (grade_id, grade.instructor_id, existing_grade["score"], grade.score)
+            )
+
         # Update the existing grade.
         connection.execute(
             """
@@ -483,3 +492,7 @@ def save_academic_goal(student_id: int, course_id: int, goal: AcademicGoalInput)
             "target_percentage": goal.target_percentage,
             "message": "Academic goal saved"
         }
+
+# Sprint 3 enhancements: instructor gradebook, analytics, and grade history.
+from sprint3_features import register_sprint3_routes
+register_sprint3_routes(app)
