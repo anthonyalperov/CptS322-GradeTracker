@@ -10,6 +10,8 @@
     <script src="/static/student.js" defer></script>
     <script src="/static/goals.js" defer></script>
     <link rel="stylesheet" href="/static/goals.css">
+    <link rel="stylesheet" href="/static/whatif.css">
+    <script src="/static/whatif.js" defer></script>
 </head>
 <body class="student-page">
     <div class="student-shell">
@@ -134,6 +136,13 @@
                             <tbody id="grades-body"></tbody>
                         </table>
                     </div>
+                </section>
+
+                <section class="student-panel whatif-panel" id="whatif-panel" aria-labelledby="whatif-heading" hidden>
+                    <div class="panel-header"><div><h3 id="whatif-heading">GPA What-If Calculator</h3><p>Explore hypothetical course grades and credit hours</p></div></div>
+                    <div id="whatif-courses" class="whatif-course-list"></div>
+                    <div class="whatif-summary"><div><p>Projected term GPA (4.0 scale)</p><strong id="whatif-gpa" aria-live="polite">—</strong><p id="whatif-status" class="whatif-status" role="status"></p></div><button class="whatif-reset" type="button" id="whatif-reset">Reset scenarios</button></div>
+                    <p class="whatif-disclaimer">Estimation only. Assumed scale: A ≥ 90% = 4.0, B ≥ 80% = 3.0, C ≥ 70% = 2.0, D ≥ 60% = 1.0, F &lt; 60% = 0.0. Course credits default to 3 and can be edited. No +/- grades, course weighting, or cumulative GPA history are assumed. Scenarios do not change saved grades.</p>
                 </section>
                 <p class="dashboard-disclaimer">Grade averages shown here are unweighted percentages based on saved grade records. They are not cumulative GPA calculations. Course credits and assignment weights are not yet tracked.</p>
             </section>
