@@ -50,7 +50,8 @@ def setup_database(tmp_path, monkeypatch):
         connection.commit()
 
 
-def test_instructor_can_update_grade():
+def test_instructor_can_update_grade(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.put("/grades/1", json={
         "instructor_id": 1,
         "score": 95
@@ -68,7 +69,8 @@ def test_instructor_can_update_grade():
     assert saved_grade["score"] == 95
 
 
-def test_nonexistent_grade():
+def test_nonexistent_grade(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.put("/grades/999", json={
         "instructor_id": 1,
         "score": 95
@@ -77,7 +79,8 @@ def test_nonexistent_grade():
     assert response.status_code == 404
 
 
-def test_unauthorized_instructor():
+def test_unauthorized_instructor(authenticate):
+    authenticate(client, "instructor", 2)
     response = client.put("/grades/1", json={
         "instructor_id": 2,
         "score": 95
@@ -95,7 +98,8 @@ def test_unauthorized_instructor():
 
 
 @pytest.mark.parametrize("invalid_score", [-10, 150])
-def test_invalid_grade_update(invalid_score):
+def test_invalid_grade_update(invalid_score, authenticate):
+    authenticate(client, "instructor", 1)
     response = client.put("/grades/1", json={
         "instructor_id": 1,
         "score": invalid_score

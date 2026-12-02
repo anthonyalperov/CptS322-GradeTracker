@@ -211,3 +211,20 @@ gradeForm.addEventListener("submit", async event => {
         submitButton.innerHTML = 'Load dashboard <span aria-hidden="true">→</span>';
     }
 });
+
+document.getElementById("logout-button")?.addEventListener("click", async () => {
+    try {
+        const response = await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+
+        if (response.ok) {
+            window.location.href = "/static/login.html";
+        } else {
+            alert("Logout failed.");
+        }
+    } catch (error) {
+        alert("Unable to connect to the server.");
+    }
+});

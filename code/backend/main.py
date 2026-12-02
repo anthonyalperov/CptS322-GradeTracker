@@ -1,13 +1,17 @@
+﻿from pathlib import Path
 
-from pathlib import Path
-
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request, Response, Depends
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from database import get_connection, initialize_database
-
+from auth import (
+    verify_password,
+    create_session,
+    get_session_user,
+    delete_session
+)
 
 app = FastAPI(
     title="GradeTracker API",
@@ -18,26 +22,97 @@ app = FastAPI(
 initialize_database()
 
 
+def require_user(request: Request):
+    token = request.cookies.get("session_token")
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Login required"
+        )
+
+    user = get_session_user(token)
+
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session"
+        )
+
+    return dict(user)
+
+
+def require_instructor(user: dict = Depends(require_user)):
+    if user["role"] != "instructor":
+        raise HTTPException(status_code=403, detail="Instructor access required")
+    return user
+
+
+def require_student(user: dict = Depends(require_user)):
+    if user["role"] != "student":
+        raise HTTPException(status_code=403, detail="Student access required")
+    return user
+
+
+def check_student_access(user, student_id):
+    if user["role"] != "student" or user["student_id"] != student_id:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+
+def check_instructor_access(user, instructor_id):
+    if user["role"] != "instructor" or user["instructor_id"] != instructor_id:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+
+
+
 # Locate the frontend folder relative to this file.
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 # Serve frontend CSS and JavaScript files.
+class ProtectedStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        if Path(path).name.lower() == "index.html":
+            return RedirectResponse("/dashboard", status_code=303)
+
+        if Path(path).name.lower() == "student.html":
+            return RedirectResponse("/student", status_code=303)
+
+        return await super().get_response(path, scope)
+
+
 app.mount(
     "/static",
-    StaticFiles(directory=FRONTEND_DIR),
+    ProtectedStaticFiles(directory=FRONTEND_DIR),
     name="static"
 )
 
 
 @app.get("/dashboard", include_in_schema=False)
-def instructor_dashboard():
+def instructor_dashboard(request: Request):
     """Display the instructor grade management dashboard."""
+    try:
+        user = require_user(request)
+    except HTTPException:
+        return RedirectResponse("/static/login.html", status_code=303)
+
+    if user["role"] != "instructor":
+        raise HTTPException(status_code=403, detail="Instructor access required")
+
     return FileResponse(FRONTEND_DIR / "index.html")
 
 
 @app.get("/student")
-def student_dashboard():
+def student_dashboard(request: Request):
     """Serve the student grades dashboard."""
+    try:
+        user = require_user(request)
+    except HTTPException:
+        return RedirectResponse("/static/login.html", status_code=303)
+
+    if user["role"] != "student":
+        raise HTTPException(status_code=403, detail="Student access required")
+
     return FileResponse(FRONTEND_DIR / "student.html")
 
 
@@ -67,7 +142,8 @@ def home():
 
 
 @app.post("/grades", status_code=201)
-def enter_grade(grade: GradeInput):
+def enter_grade(grade: GradeInput, user: dict = Depends(require_instructor)):
+    check_instructor_access(user, grade.instructor_id)
     with get_connection() as connection:
 
         # Verify the instructor teaches this course.
@@ -121,7 +197,8 @@ def enter_grade(grade: GradeInput):
 
 
 @app.put("/grades/{grade_id}")
-def update_grade(grade_id: int, grade: GradeUpdate):
+def update_grade(grade_id: int, grade: GradeUpdate, user: dict = Depends(require_instructor)):
+    check_instructor_access(user, grade.instructor_id)
     with get_connection() as connection:
 
         # Find the existing grade.
@@ -177,7 +254,8 @@ def update_grade(grade_id: int, grade: GradeUpdate):
 
 
 @app.get("/students/{student_id}/grades")
-def view_student_grades(student_id: int):
+def view_student_grades(student_id: int, user: dict = Depends(require_student)):
+    check_student_access(user, student_id)
     with get_connection() as connection:
 
         # Check whether the student exists.
@@ -222,7 +300,8 @@ def view_student_grades(student_id: int):
 
 # Issue #4: Student can view course-specific grades.
 @app.get("/students/{student_id}/courses/{course_id}/grades")
-def view_course_grades(student_id: int, course_id: int):
+def view_course_grades(student_id: int, course_id: int, user: dict = Depends(require_student)):
+    check_student_access(user, student_id)
     with get_connection() as connection:
 
         # Verify the student exists.
@@ -291,7 +370,8 @@ def view_course_grades(student_id: int, course_id: int):
 
 # Issue #8: Instructor can provide feedback to students.
 @app.post("/grades/{grade_id}/feedback", status_code=201)
-def submit_feedback(grade_id: int, feedback: FeedbackInput):
+def submit_feedback(grade_id: int, feedback: FeedbackInput, user: dict = Depends(require_instructor)):
+    check_instructor_access(user, feedback.instructor_id)
     if not feedback.comment.strip():
         raise HTTPException(
             status_code=422,
@@ -356,7 +436,8 @@ def submit_feedback(grade_id: int, feedback: FeedbackInput):
 
 
 @app.get("/students/{student_id}/feedback")
-def view_student_feedback(student_id: int):
+def view_student_feedback(student_id: int, user: dict = Depends(require_student)):
+    check_student_access(user, student_id)
     with get_connection() as connection:
 
         # Verify the student exists.
@@ -405,7 +486,7 @@ def view_student_feedback(student_id: int):
 
 
 # Sprint 3 Issue #25: Academic grade goals.
-# IMPORTANT: Gate these endpoints with student session authorization when Issue #7 lands.
+# Student session authorization is enforced below.
 class AcademicGoalInput(BaseModel):
     target_percentage: float = Field(ge=0, le=100, allow_inf_nan=False)
 
@@ -417,8 +498,9 @@ def _student_exists(connection, student_id: int) -> bool:
 
 
 @app.get("/students/{student_id}/goals")
-def view_academic_goals(student_id: int):
+def view_academic_goals(student_id: int, user: dict = Depends(require_student)):
     """Return every enrolled course, its average, and optional target."""
+    check_student_access(user, student_id)
     with get_connection() as connection:
         if not _student_exists(connection, student_id):
             raise HTTPException(status_code=404, detail="Student not found")
@@ -459,8 +541,9 @@ def view_academic_goals(student_id: int):
 
 
 @app.put("/students/{student_id}/courses/{course_id}/goal")
-def save_academic_goal(student_id: int, course_id: int, goal: AcademicGoalInput):
+def save_academic_goal(student_id: int, course_id: int, goal: AcademicGoalInput, user: dict = Depends(require_student)):
     """Create or replace an enrolled student's target."""
+    check_student_access(user, student_id)
     with get_connection() as connection:
         if not _student_exists(connection, student_id):
             raise HTTPException(status_code=404, detail="Student not found")
@@ -483,3 +566,63 @@ def save_academic_goal(student_id: int, course_id: int, goal: AcademicGoalInput)
             "target_percentage": goal.target_percentage,
             "message": "Academic goal saved"
         }
+
+
+# Sprint 3 Issue #7: User authentication
+
+class LoginInput(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/login")
+def login(credentials: LoginInput, response: Response):
+    with get_connection() as connection:
+        user = connection.execute(
+            "SELECT * FROM users WHERE username = ?",
+            (credentials.username,)
+        ).fetchone()
+
+    if user is None or not verify_password(
+        credentials.password, user["password_hash"]
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password"
+        )
+
+    token = create_session(user["id"])
+
+    response.set_cookie(
+        key="session_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        max_age=86400
+    )
+
+    return {
+        "message": "Login successful",
+        "username": user["username"],
+        "role": user["role"],
+        "student_id": user["student_id"],
+        "instructor_id": user["instructor_id"]
+    }
+
+
+@app.post("/logout")
+def logout(request: Request, response: Response):
+    token = request.cookies.get("session_token")
+
+    if token:
+        delete_session(token)
+
+    response.delete_cookie("session_token")
+
+    return {"message": "Logout successful"}
+
+
+@app.get("/me")
+def current_user(user: dict = Depends(require_user)):
+    return {key: user[key] for key in ("username", "role", "student_id", "instructor_id")}
+

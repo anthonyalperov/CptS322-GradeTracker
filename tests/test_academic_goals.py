@@ -26,7 +26,8 @@ def isolated_db(tmp_path, monkeypatch):
         c.commit()
 
 
-def test_goal_created_updated_and_persists():
+def test_goal_created_updated_and_persists(authenticate):
+    authenticate(client, "student", 1)
     r = client.put('/students/1/courses/1/goal', json={'target_percentage':90})
     assert r.status_code == 200
     assert client.get('/students/1/goals').json()['courses'][0]['target_percentage'] == 90
@@ -36,7 +37,8 @@ def test_goal_created_updated_and_persists():
         assert c.execute('SELECT COUNT(*) FROM academic_goals').fetchone()[0] == 1
 
 
-def test_below_goal_and_no_grades():
+def test_below_goal_and_no_grades(authenticate):
+    authenticate(client, "student", 1)
     client.put('/students/1/courses/1/goal', json={'target_percentage':90})
     client.put('/students/1/courses/2/goal', json={'target_percentage':92})
     courses = client.get('/students/1/goals').json()['courses']
@@ -47,18 +49,23 @@ def test_below_goal_and_no_grades():
 
 
 @pytest.mark.parametrize('value', [-1, 101, 'NaN', None])
-def test_invalid_goal_rejected(value):
+def test_invalid_goal_rejected(value, authenticate):
+    authenticate(client, "student", 1)
     assert client.put('/students/1/courses/1/goal', json={'target_percentage':value}).status_code == 422
 
 
-def test_unknown_student_and_non_enrollment():
-    assert client.get('/students/999/goals').status_code == 404
-    assert client.put('/students/999/courses/1/goal', json={'target_percentage':90}).status_code == 404
+def test_unknown_student_and_non_enrollment(authenticate):
+    authenticate(client, "student", 1)
+    assert client.get('/students/999/goals').status_code == 403
+    assert client.put('/students/999/courses/1/goal', json={'target_percentage':90}).status_code == 403
+    authenticate(client, "student", 2)
     assert client.put('/students/2/courses/1/goal', json={'target_percentage':90}).status_code == 403
 
 
-def test_student_goals_are_separate():
+def test_student_goals_are_separate(authenticate):
+    authenticate(client, "student", 1)
     client.put('/students/1/courses/2/goal', json={'target_percentage':89})
+    authenticate(client, "student", 2)
     r = client.get('/students/2/goals')
     assert r.status_code == 200
     assert r.json()['courses'][0]['target_percentage'] is None

@@ -63,7 +63,8 @@ def setup_database(tmp_path, monkeypatch):
         connection.commit()
 
 
-def test_student_can_view_course_grades():
+def test_student_can_view_course_grades(authenticate):
+    authenticate(client, "student", 1)
     response = client.get("/students/1/courses/1/grades")
 
     assert response.status_code == 200
@@ -76,21 +77,24 @@ def test_student_can_view_course_grades():
     assert data["grades"][0]["score"] == 95
 
 
-def test_nonexistent_student():
+def test_access_to_unknown_student_denied(authenticate):
+    authenticate(client, "student", 1)
     response = client.get("/students/999/courses/1/grades")
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Student not found"
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Access denied"
 
 
-def test_nonexistent_course():
+def test_nonexistent_course(authenticate):
+    authenticate(client, "student", 1)
     response = client.get("/students/1/courses/999/grades")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Course not found"
 
 
-def test_student_not_enrolled():
+def test_student_not_enrolled(authenticate):
+    authenticate(client, "student", 2)
     response = client.get("/students/2/courses/2/grades")
 
     assert response.status_code == 403
@@ -99,7 +103,8 @@ def test_student_not_enrolled():
     )
 
 
-def test_enrolled_student_with_no_grades():
+def test_enrolled_student_with_no_grades(authenticate):
+    authenticate(client, "student", 2)
     response = client.get("/students/2/courses/1/grades")
 
     assert response.status_code == 200

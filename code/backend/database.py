@@ -80,5 +80,33 @@ CREATE TABLE IF NOT EXISTS feedback (
                     REFERENCES enrollments(student_id, course_id)
                     ON DELETE CASCADE
             );
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL
+                    CHECK (role IN ('student', 'instructor')),
+                student_id INTEGER UNIQUE,
+                instructor_id INTEGER UNIQUE,
+                FOREIGN KEY (student_id)
+                    REFERENCES students(id),
+                FOREIGN KEY (instructor_id)
+                    REFERENCES instructors(id),
+                CHECK (
+                    (role = 'student' AND student_id IS NOT NULL
+                     AND instructor_id IS NULL)
+                    OR
+                    (role = 'instructor' AND instructor_id IS NOT NULL
+                     AND student_id IS NULL)
+                )
+            );
 
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id)
+                    ON DELETE CASCADE
+            );
         """)
