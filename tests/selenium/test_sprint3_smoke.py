@@ -102,7 +102,7 @@ def test_instructor_update_form_handles_missing_grade(browser):
 
 
 def login_as(browser, username, password, destination):
-    browser.get(f"{BASE_URL}/")
+    browser.get(f"{BASE_URL}/static/login.html")
     wait = WebDriverWait(browser, 15)
     wait.until(EC.visibility_of_element_located((By.ID, "username")))
     browser.find_element(By.ID, "username").send_keys(username)
