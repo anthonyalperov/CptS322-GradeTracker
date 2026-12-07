@@ -170,6 +170,7 @@ function renderDashboard(studentId, grades) {
     renderCourseBars(courses);
     renderGradeTable(validGrades);
     renderChart(courses);
+    if (typeof window.renderGpaWhatIf === "function") window.renderGpaWhatIf(studentId, validGrades);
     emptyState.hidden = true;
     dashboardContent.hidden = false;
     message.textContent = "Dashboard loaded successfully.";

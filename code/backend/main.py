@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response, Depends
 from fastapi.responses import FileResponse, RedirectResponse
@@ -230,6 +230,15 @@ def update_grade(grade_id: int, grade: GradeUpdate, user: dict = Depends(require
             raise HTTPException(
                 status_code=403,
                 detail="Instructor is not assigned to this course"
+            )
+
+        # Record an auditable edit before applying the grade change.
+        if existing_grade["score"] != grade.score:
+            connection.execute(
+                """INSERT INTO grade_change_history
+                   (grade_id, instructor_id, old_score, new_score)
+                   VALUES (?, ?, ?, ?)""",
+                (grade_id, grade.instructor_id, existing_grade["score"], grade.score)
             )
 
         # Update the existing grade.
@@ -626,3 +635,7 @@ def logout(request: Request, response: Response):
 def current_user(user: dict = Depends(require_user)):
     return {key: user[key] for key in ("username", "role", "student_id", "instructor_id")}
 
+# Sprint 3 enhancements: instructor gradebook, analytics, and grade history.
+from sprint3_features import register_sprint3_routes
+register_sprint3_routes(app, require_student, require_instructor,
+                        check_student_access, check_instructor_access)

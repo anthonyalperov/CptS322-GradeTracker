@@ -109,4 +109,16 @@ CREATE TABLE IF NOT EXISTS feedback (
                     REFERENCES users(id)
                     ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS grade_change_history (
+                id INTEGER PRIMARY KEY,
+                grade_id INTEGER NOT NULL,
+                instructor_id INTEGER NOT NULL,
+                old_score REAL NOT NULL,
+                new_score REAL NOT NULL,
+                changed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+                FOREIGN KEY (grade_id) REFERENCES grades(id),
+                FOREIGN KEY (instructor_id) REFERENCES instructors(id)
+            );
+
         """)
