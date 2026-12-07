@@ -147,12 +147,12 @@ class FeedbackInput(BaseModel):
     comment: str = Field(min_length=1)
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def home():
-    return {
-        "message": "Welcome to GradeTracker",
-        "status": "running"
-    }
+    return RedirectResponse(
+        url="/static/login.html",
+        status_code=302
+    )
 
 
 @app.post("/grades", status_code=201)
