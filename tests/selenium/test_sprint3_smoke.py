@@ -1,4 +1,4 @@
-"""GradeTracker Sprint 3 Selenium smoke tests (safe by default).
+﻿"""GradeTracker Sprint 3 Selenium smoke tests (safe by default).
 
 Run against a running local GradeTracker server:
   python -m pytest tests/selenium/test_sprint3_smoke.py -v
@@ -39,7 +39,7 @@ def browser():
 
 
 def load_student(browser):
-    browser.get(f"{BASE_URL}/student")
+    login_as(browser, "alice", "AliceDemo123!", "/student")
     wait = WebDriverWait(browser, 15)
     wait.until(EC.visibility_of_element_located((By.ID, "student-form")))
     assert "Student Dashboard" in browser.find_element(By.TAG_NAME, "h1").text
@@ -90,7 +90,7 @@ def test_academic_goal_invalid_value_cannot_submit(browser):
 
 
 def test_instructor_update_form_handles_missing_grade(browser):
-    browser.get(f"{BASE_URL}/dashboard")
+    login_as(browser, "smith", "SmithDemo123!", "/dashboard")
     wait = WebDriverWait(browser, 15)
     wait.until(EC.visibility_of_element_located((By.ID, "grade-form")))
     browser.find_element(By.ID, "grade-id").send_keys("2147483647")
@@ -99,3 +99,14 @@ def test_instructor_update_form_handles_missing_grade(browser):
     browser.find_element(By.CSS_SELECTOR, "#grade-form button").click()
     wait.until(lambda d: "Error:" in d.find_element(By.ID, "message").text)
     assert "Grade not found" in browser.find_element(By.ID, "message").text
+
+
+def login_as(browser, username, password, destination):
+    browser.get(f"{BASE_URL}/")
+    wait = WebDriverWait(browser, 15)
+    wait.until(EC.visibility_of_element_located((By.ID, "username")))
+    browser.find_element(By.ID, "username").send_keys(username)
+    browser.find_element(By.ID, "password").send_keys(password)
+    browser.find_element(By.ID, "sign-in-button").click()
+    wait.until(EC.url_contains(destination))
+

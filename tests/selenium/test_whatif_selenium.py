@@ -1,4 +1,4 @@
-"""Browser smoke tests. Run against a local seeded GradeTracker server.
+﻿"""Browser smoke tests. Run against a local seeded GradeTracker server.
 Requires pip install selenium pytest and Chrome installed. BASE_URL optional.
 """
 import os
@@ -22,7 +22,7 @@ def browser():
     driver.quit()
 
 def test_student_whatif_calculator(browser):
-    browser.get(f"{BASE_URL}/student")
+    login_as(browser, "alice", "AliceDemo123!", "/student")
     WebDriverWait(browser, 15).until(EC.presence_of_element_located((By.ID, "student-form")))
     browser.find_element(By.ID, "student-id").send_keys("1")
     browser.find_element(By.ID, "lookup-button").click()
@@ -36,7 +36,7 @@ def test_student_whatif_calculator(browser):
     assert browser.find_element(By.ID, "whatif-status").text.startswith("Projected term GPA")
 
 def test_invalid_scenario_is_rejected(browser):
-    browser.get(f"{BASE_URL}/student")
+    login_as(browser, "alice", "AliceDemo123!", "/student")
     browser.find_element(By.ID, "student-id").send_keys("1")
     browser.find_element(By.ID, "lookup-button").click()
     WebDriverWait(browser, 15).until(EC.visibility_of_element_located((By.ID, "whatif-panel")))
@@ -44,3 +44,14 @@ def test_invalid_scenario_is_rejected(browser):
     credits.clear()
     credits.send_keys("0")
     assert browser.find_element(By.ID, "whatif-gpa").text == "—"
+
+
+def login_as(browser, username, password, destination):
+    browser.get(f"{BASE_URL}/")
+    wait = WebDriverWait(browser, 15)
+    wait.until(EC.visibility_of_element_located((By.ID, "username")))
+    browser.find_element(By.ID, "username").send_keys(username)
+    browser.find_element(By.ID, "password").send_keys(password)
+    browser.find_element(By.ID, "sign-in-button").click()
+    wait.until(EC.url_contains(destination))
+
