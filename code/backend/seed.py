@@ -1,6 +1,7 @@
 
 from database import get_connection, initialize_database
 from auth import hash_password
+import os
 
 def seed_database():
     initialize_database()
@@ -59,6 +60,17 @@ def seed_database():
                     instructor_id
                 )
             )
+        # Admin credentials must be supplied using environment variables.
+        # No default admin password is committed to GitHub.
+        admin_password = os.environ.get("GRADETRACKER_ADMIN_PASSWORD", "")
+        admin_username = os.environ.get("GRADETRACKER_ADMIN_USERNAME", "admin")
+        if admin_password:
+            if len(admin_password) < 12:
+                raise RuntimeError("GRADETRACKER_ADMIN_PASSWORD needs at least 12 characters")
+            connection.execute("""INSERT OR IGNORE INTO users
+                (username,password_hash,role,student_id,instructor_id)
+                VALUES (?,?,'admin',NULL,NULL)""",
+                (admin_username,hash_password(admin_password)))
         connection.commit()
 
     print("Sample GradeTracker data created successfully!")

@@ -5,6 +5,9 @@ services:
       - "8080:8080"
     volumes:
       - gradetracker-data:/app/data
+    environment:
+      GRADETRACKER_ADMIN_USERNAME: ${GRADETRACKER_ADMIN_USERNAME:-admin}
+      GRADETRACKER_ADMIN_PASSWORD: ${GRADETRACKER_ADMIN_PASSWORD:-}
     restart: unless-stopped
 
 volumes:
