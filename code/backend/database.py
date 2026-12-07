@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS feedback (
                 username TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL
-                    CHECK (role IN ('student', 'instructor')),
+                    CHECK (role IN ('student', 'instructor', 'admin')),
                 student_id INTEGER UNIQUE,
                 instructor_id INTEGER UNIQUE,
                 FOREIGN KEY (student_id)
@@ -98,6 +98,9 @@ CREATE TABLE IF NOT EXISTS feedback (
                     OR
                     (role = 'instructor' AND instructor_id IS NOT NULL
                      AND student_id IS NULL)
+                    OR
+                    (role = 'admin' AND student_id IS NULL
+                     AND instructor_id IS NULL)
                 )
             );
 
@@ -122,3 +125,48 @@ CREATE TABLE IF NOT EXISTS feedback (
             );
 
         """)
+    migrate_admin_users()
+
+
+def migrate_admin_users():
+    """Upgrade pre-admin databases without losing users or sessions.
+
+    SQLite cannot modify a CHECK constraint with ALTER TABLE. Rebuild only the
+    users table; existing user IDs, sessions, courses, grades remain intact.
+    """
+    with sqlite3.connect(DB_PATH) as connection:
+        existing = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='users'"
+        ).fetchone()
+        if not existing or "'admin'" in existing[0]:
+            return
+        # Disable FK checks before BEGIN to permit replacing a referenced table.
+        connection.execute("PRAGMA foreign_keys = OFF")
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("""CREATE TABLE users_admin_migration (
+                id INTEGER PRIMARY KEY,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('student','instructor','admin')),
+                student_id INTEGER UNIQUE,
+                instructor_id INTEGER UNIQUE,
+                FOREIGN KEY (student_id) REFERENCES students(id),
+                FOREIGN KEY (instructor_id) REFERENCES instructors(id),
+                CHECK ((role='student' AND student_id IS NOT NULL AND instructor_id IS NULL)
+                    OR (role='instructor' AND instructor_id IS NOT NULL AND student_id IS NULL)
+                    OR (role='admin' AND student_id IS NULL AND instructor_id IS NULL))
+            )""")
+            connection.execute("""INSERT INTO users_admin_migration
+                (id,username,password_hash,role,student_id,instructor_id)
+                SELECT id,username,password_hash,role,student_id,instructor_id FROM users""")
+            connection.execute("DROP TABLE users")
+            connection.execute("ALTER TABLE users_admin_migration RENAME TO users")
+            connection.commit()
+            connection.execute("PRAGMA foreign_keys = ON")
+            problems = connection.execute("PRAGMA foreign_key_check").fetchall()
+            if problems:
+                raise RuntimeError(f"Database migration foreign-key errors: {problems}")
+        except Exception:
+            connection.rollback()
+            raise

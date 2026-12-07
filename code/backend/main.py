@@ -78,6 +78,9 @@ class ProtectedStaticFiles(StaticFiles):
         if Path(path).name.lower() == "student.html":
             return RedirectResponse("/student", status_code=303)
 
+        if Path(path).name.lower() == "admin.html":
+            return RedirectResponse("/admin", status_code=303)
+
         return await super().get_response(path, scope)
 
 
@@ -114,6 +117,17 @@ def student_dashboard(request: Request):
         raise HTTPException(status_code=403, detail="Student access required")
 
     return FileResponse(FRONTEND_DIR / "student.html")
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_dashboard(request: Request):
+    try:
+        user = require_user(request)
+    except HTTPException:
+        return RedirectResponse("/static/login.html", status_code=303)
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Administrator access required")
+    return FileResponse(FRONTEND_DIR / "admin.html")
 
 
 class GradeInput(BaseModel):
@@ -639,3 +653,8 @@ def current_user(user: dict = Depends(require_user)):
 from sprint3_features import register_sprint3_routes
 register_sprint3_routes(app, require_student, require_instructor,
                         check_student_access, check_instructor_access)
+
+
+# Sprint 3 Issues #5 and #6: administrative course and enrollment management.
+from admin import register_admin_routes
+register_admin_routes(app, require_user)
