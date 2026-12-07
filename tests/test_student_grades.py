@@ -44,7 +44,8 @@ def setup_database(tmp_path, monkeypatch):
         connection.commit()
 
 
-def test_student_can_view_grades():
+def test_student_can_view_grades(authenticate):
+    authenticate(client, "student", 1)
     response = client.get("/students/1/grades")
 
     assert response.status_code == 200
@@ -60,7 +61,8 @@ def test_student_can_view_grades():
     }
 
 
-def test_student_with_no_grades():
+def test_student_with_no_grades(authenticate):
+    authenticate(client, "student", 2)
     response = client.get("/students/2/grades")
 
     assert response.status_code == 200
@@ -70,14 +72,15 @@ def test_student_with_no_grades():
     }
 
 
-def test_nonexistent_student():
+def test_access_to_unknown_student_denied(authenticate):
+    authenticate(client, "student", 1)
     response = client.get("/students/999/grades")
 
-    assert response.status_code == 404
+    assert response.status_code == 403
 
 
-def test_student_cannot_view_other_students_grades():
+def test_student_cannot_view_other_students_grades(authenticate):
+    authenticate(client, "student", 1)
     response = client.get("/students/2/grades")
 
-    assert response.status_code == 200
-    assert response.json()["grades"] == []
+    assert response.status_code == 403

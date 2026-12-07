@@ -49,7 +49,8 @@ def setup_database(tmp_path, monkeypatch):
 client = TestClient(app)
 
 
-def test_valid_grade_entry():
+def test_valid_grade_entry(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.post("/grades", json={
         "instructor_id": 1,
         "student_id": 1,
@@ -61,7 +62,8 @@ def test_valid_grade_entry():
     assert response.json()["score"] == 95
 
 
-def test_student_not_enrolled():
+def test_student_not_enrolled(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.post("/grades", json={
         "instructor_id": 1,
         "student_id": 2,
@@ -72,7 +74,8 @@ def test_student_not_enrolled():
     assert response.status_code == 403
 
 
-def test_invalid_grade():
+def test_invalid_grade(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.post("/grades", json={
         "instructor_id": 1,
         "student_id": 1,
@@ -83,7 +86,8 @@ def test_invalid_grade():
     assert response.status_code == 422
 
 
-def test_instructor_not_assigned():
+def test_instructor_not_assigned(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.post("/grades", json={
         "instructor_id": 2,
         "student_id": 1,
@@ -95,7 +99,8 @@ def test_instructor_not_assigned():
 
 
 
-def test_grade_saved_to_database():
+def test_grade_saved_to_database(authenticate):
+    authenticate(client, "instructor", 1)
     # Submit a grade through the API
     response = client.post("/grades", json={
         "instructor_id": 1,

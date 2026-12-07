@@ -48,7 +48,8 @@ def setup_database(tmp_path, monkeypatch):
         connection.commit()
 
 
-def test_instructor_can_submit_feedback():
+def test_instructor_can_submit_feedback(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.post(
         "/grades/1/feedback",
         json={
@@ -62,7 +63,8 @@ def test_instructor_can_submit_feedback():
     assert response.json()["grade_id"] == 1
 
 
-def test_unauthorized_instructor():
+def test_unauthorized_instructor(authenticate):
+    authenticate(client, "instructor", 2)
     response = client.post(
         "/grades/1/feedback",
         json={
@@ -74,7 +76,8 @@ def test_unauthorized_instructor():
     assert response.status_code == 403
 
 
-def test_nonexistent_grade():
+def test_nonexistent_grade(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.post(
         "/grades/999/feedback",
         json={
@@ -86,7 +89,8 @@ def test_nonexistent_grade():
     assert response.status_code == 404
 
 
-def test_empty_feedback():
+def test_empty_feedback(authenticate):
+    authenticate(client, "instructor", 1)
     response = client.post(
         "/grades/1/feedback",
         json={
@@ -98,7 +102,8 @@ def test_empty_feedback():
     assert response.status_code == 422
 
 
-def test_student_can_view_feedback():
+def test_student_can_view_feedback(authenticate):
+    authenticate(client, "instructor", 1)
     client.post(
         "/grades/1/feedback",
         json={
@@ -107,6 +112,7 @@ def test_student_can_view_feedback():
         }
     )
 
+    authenticate(client, "student", 1)
     response = client.get("/students/1/feedback")
 
     assert response.status_code == 200
@@ -116,7 +122,8 @@ def test_student_can_view_feedback():
     )
 
 
-def test_student_with_no_feedback():
+def test_student_with_no_feedback(authenticate):
+    authenticate(client, "student", 2)
     response = client.get("/students/2/feedback")
 
     assert response.status_code == 200

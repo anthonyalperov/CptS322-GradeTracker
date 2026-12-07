@@ -1,7 +1,7 @@
-"use strict";
+﻿"use strict";
 
 // Expected server contract (coordinate with backend implementation):
-// POST /auth/login, JSON: {username, password}
+// POST /login, JSON: {username, password}
 // Success: 200 {role: "student" | "instructor" | "admin"};
 // server sets an HttpOnly session cookie. Failed login: 401/403.
 // No client-side role selector or hardcoded credentials.
@@ -43,7 +43,7 @@ form.addEventListener("submit", async (event) => {
   button.textContent = "Signing in…";
   showMessage("Checking credentials…", "notice");
   try {
-    const response = await fetch("/auth/login", {
+    const response = await fetch("/login", {
       method: "POST",
       credentials: "same-origin",
       headers: {"Content-Type": "application/json", "Accept": "application/json"},
@@ -76,3 +76,5 @@ form.addEventListener("submit", async (event) => {
     button.innerHTML = 'Sign in <span aria-hidden="true">→</span>';
   }
 });
+
+

@@ -1,4 +1,4 @@
-"""Sprint 3 #20/#21/#22 backend regression tests (isolated SQLite per test)."""
+﻿"""Sprint 3 #20/#21/#22 backend regression tests (isolated SQLite per test)."""
 import sys
 from pathlib import Path
 
@@ -24,7 +24,8 @@ def fresh_db(tmp_path, monkeypatch):
         con.executemany('INSERT INTO grades (id,student_id,course_id,score) VALUES (?,?,?,?)',[(11,1,1,90),(12,1,1,80)])
 
 
-def test_analytics_course_average():
+def test_analytics_course_average(authenticate):
+    authenticate(client, 'student', 1)
     response=client.get('/students/1/analytics')
     assert response.status_code==200
     data=response.json()
@@ -35,15 +36,17 @@ def test_analytics_course_average():
     assert 'not a credit-weighted' in data['note']
 
 
-def test_analytics_no_grades_and_unknown_student():
+def test_analytics_no_grades_and_unknown_student(authenticate):
+    authenticate(client, 'student', 2)
     empty=client.get('/students/2/analytics')
     assert empty.status_code==200
     assert empty.json()['grade_count']==0
     assert empty.json()['courses'][0]['average'] is None
-    assert client.get('/students/100/analytics').status_code==404
+    assert client.get('/students/100/analytics').status_code==403
 
 
-def test_instructor_course_and_gradebook():
+def test_instructor_course_and_gradebook(authenticate):
+    authenticate(client, 'instructor', 1)
     response=client.get('/instructors/1/courses')
     assert response.status_code==200
     assert response.json()['courses']==[{'course_id':1,'course_name':'CptS 322'}]
@@ -57,7 +60,8 @@ def test_instructor_course_and_gradebook():
     assert client.get('/instructors/2/courses/1/gradebook').status_code==403
 
 
-def test_grade_edit_creates_history_and_keeps_old_api_shape():
+def test_grade_edit_creates_history_and_keeps_old_api_shape(authenticate):
+    authenticate(client, 'instructor', 1)
     updated=client.put('/grades/11',json={'instructor_id':1,'score':95})
     assert updated.status_code==200
     assert updated.json()['score']==95
@@ -72,12 +76,18 @@ def test_grade_edit_creates_history_and_keeps_old_api_shape():
     assert client.get('/grades/11/history',params={'instructor_id':2}).status_code==403
 
 
-def test_failed_or_unchanged_updates_not_added_to_history():
+def test_failed_or_unchanged_updates_not_added_to_history(authenticate):
+    authenticate(client, 'instructor', 2)
     assert client.put('/grades/11',json={'instructor_id':2,'score':91}).status_code==403
+    authenticate(client, 'instructor', 1)
     assert client.put('/grades/11',json={'instructor_id':1,'score':90}).status_code==200
     history=client.get('/grades/11/history',params={'instructor_id':1}).json()
     assert history['history']==[]
 
 
-def test_history_unknown_grade():
+def test_history_unknown_grade(authenticate):
+    authenticate(client, 'instructor', 1)
     assert client.get('/grades/999/history',params={'instructor_id':1}).status_code==404
+
+
+

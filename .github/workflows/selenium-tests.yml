@@ -1,4 +1,4 @@
-name: GradeTracker Tests (API + Selenium)
+﻿name: GradeTracker Tests (API + Selenium)
 
 on:
   pull_request:
@@ -45,6 +45,14 @@ jobs:
       - name: Seed a demo grade for browser tests
         run: |
           curl --fail-with-body --show-error --silent \
+            -c /tmp/gradetracker-cookies.txt \
+            -X POST http://localhost:8080/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"smith","password":"SmithDemo123!"}' \
+            -o /dev/null
+
+          curl --fail-with-body --show-error --silent \
+            -b /tmp/gradetracker-cookies.txt \
             -X POST http://localhost:8080/grades \
             -H 'Content-Type: application/json' \
             -d '{"instructor_id":1,"student_id":1,"course_id":1,"score":95}'
@@ -64,3 +72,4 @@ jobs:
       - name: Stop containers
         if: always()
         run: docker compose down -v
+
